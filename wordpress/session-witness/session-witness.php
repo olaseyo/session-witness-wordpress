@@ -1,7 +1,6 @@
 <?php
 /**
  * Plugin Name:       Session Witness
- * Plugin URI:        https://sessionwitness.xyz
  * Description:       Session replay, heatmaps, funnels, frustration signals and revenue insights, inside WordPress. Create a free account in one step, then see where visitors get stuck, why carts are abandoned, and what to fix first.
  * Version:           1.0.0
  * Requires at least: 5.8
