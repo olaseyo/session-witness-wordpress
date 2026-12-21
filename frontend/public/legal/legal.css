@@ -26,3 +26,10 @@ th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var
 th { color: var(--ink); font-weight: 600; }
 footer { border-top: 1px solid var(--rule); padding: 28px 0; font-size: 14px; color: var(--dusk); display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; }
 footer a { color: var(--dusk); }
+@media (max-width: 560px) {
+  nav { flex-wrap: wrap; }
+  nav .links { gap: 16px; }
+  th, td { display: block; padding: 4px 0; border: 0; }
+  tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+}
+main, .summary { overflow-wrap: anywhere; }
