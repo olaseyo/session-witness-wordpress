@@ -1,0 +1,5 @@
+node_modules/
+dist/
+wordpress/session-witness/assets/app/
+*.zip
+.DS_Store

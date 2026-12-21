@@ -1,0 +1,28 @@
+/* Terms and privacy pages: plain HTML, no JavaScript, same palette as the landing page. */
+:root { --bg:#1a0f1f; --panel:#24152a; --ink:#fff; --muted:#cbbfd3; --dusk:#8f7aa8; --rose:#ff8fa3; --rule:rgba(255,255,255,.12); }
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; color: var(--muted); font: 16px/1.7 Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+a { color: var(--rose); }
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 max(5vw, 16px); }
+nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 0; }
+nav a { color: var(--ink); text-decoration: none; }
+.mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; }
+.mark svg { width: 26px; height: 26px; }
+nav .links { display: flex; gap: 20px; font-size: 15px; }
+nav .links a[aria-current] { color: var(--rose); }
+header { padding: 48px 0 24px; border-bottom: 1px solid var(--rule); }
+h1 { color: var(--ink); font: 300 clamp(36px, 6vw, 56px)/1.1 'Inter Tight', Inter, sans-serif; letter-spacing: -0.02em; margin: 0 0 12px; }
+.meta { color: var(--dusk); font-size: 14px; margin: 0; }
+main { padding: 24px 0 64px; }
+h2 { color: var(--ink); font-size: 20px; font-weight: 600; margin: 40px 0 8px; }
+h3 { color: var(--ink); font-size: 16px; font-weight: 600; margin: 24px 0 4px; }
+strong { color: var(--ink); font-weight: 600; }
+ul { padding-left: 20px; }
+li { margin: 4px 0; }
+.summary { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 4px 24px; margin-top: 24px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 12px 0; }
+th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { color: var(--ink); font-weight: 600; }
+footer { border-top: 1px solid var(--rule); padding: 28px 0; font-size: 14px; color: var(--dusk); display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; }
+footer a { color: var(--dusk); }

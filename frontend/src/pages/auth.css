@@ -1,0 +1,122 @@
+/* Sign-in, sign-up and email verification: the landing page's palette. */
+.au {
+  --bg: #1a0f1f;
+  --rose: #ff8fa3;
+  --dusk: #8f7aa8;
+  --ink: #1a0f1f;
+  --muted: #6e5d78;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  font-family: Inter, system-ui, sans-serif;
+  color: var(--ink);
+  background: #fbf8fc;
+}
+@media (max-width: 900px) { .au { grid-template-columns: minmax(0, 1fr); } .au-side { display: none !important; } }
+
+.au-side {
+  background: var(--bg);
+  color: #fff;
+  padding: 40px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.au-mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; color: inherit; text-decoration: none; }
+.au-mark svg { width: 28px; height: 28px; }
+.au-quote {
+  font-family: 'Inter Tight', Inter, sans-serif;
+  font-weight: 300;
+  font-size: clamp(34px, 3.6vw, 52px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  max-width: 10em;
+  margin: 0;
+}
+.au-band { display: flex; gap: 6px; margin-top: 32px; }
+.au-band i { display: block; width: 44px; height: 8px; border-radius: 4px; }
+.au-foot { margin: 0; color: var(--dusk); font-size: 14px; }
+
+.au-main { display: flex; align-items: center; justify-content: center; padding: 48px 24px; }
+.au-main .au-mark { color: var(--ink); }
+.au-card { width: 100%; max-width: 380px; }
+
+.au-title {
+  font-family: 'Inter Tight', Inter, sans-serif;
+  font-weight: 400;
+  font-size: 32px;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin: 0;
+}
+.au-sub { margin: 10px 0 0; color: var(--muted); font-size: 15px; line-height: 1.55; }
+.au-sub strong { color: var(--ink); font-weight: 600; word-break: break-all; }
+.au-note { margin: 16px 0 0; color: var(--muted); font-size: 14px; }
+
+.au-form { margin-top: 32px; display: grid; gap: 18px; }
+.au-field label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.au-field label span { font-weight: 400; color: var(--muted); }
+.au-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1.5px solid #e3d9ea;
+  background: #fff;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.au-field input:focus { border-color: var(--dusk); box-shadow: 0 0 0 4px rgba(143, 122, 168, 0.18); }
+
+.au-btn {
+  width: 100%;
+  margin-top: 8px;
+  padding: 13px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--rose);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  transition: transform 0.1s, filter 0.15s;
+}
+.au-btn:hover:not(:disabled) { filter: brightness(1.05); }
+.au-btn:active:not(:disabled) { transform: translateY(1px); }
+.au-btn:disabled { opacity: 0.6; cursor: default; }
+.au-btn-line { background: transparent; border: 1.5px solid #e3d9ea; margin-top: 24px; }
+.au-btn-line:hover:not(:disabled) { border-color: var(--dusk); }
+.au-btn-link { display: block; text-align: center; text-decoration: none; box-sizing: border-box; }
+
+.au-switch { margin: 24px 0 0; text-align: center; font-size: 14px; color: var(--muted); }
+.au-switch button, .au-switch a {
+  background: none; border: 0; padding: 0; font: inherit; font-weight: 600;
+  color: #8f5aa8; cursor: pointer; text-decoration: none;
+}
+.au-switch button:hover, .au-switch a:hover { text-decoration: underline; }
+
+/* The envelope above "Check your inbox" */
+.au-envelope {
+  width: 64px; height: 48px; border-radius: 10px; margin-bottom: 24px;
+  background: linear-gradient(135deg, #ffb38a, #ff8fa3 55%, #b9a3e3);
+  position: relative; overflow: hidden;
+}
+.au-envelope span {
+  position: absolute; left: 50%; top: -30px; width: 46px; height: 46px; margin-left: -23px;
+  background: #fbf8fc; opacity: 0.9; transform: rotate(45deg); border-radius: 6px;
+}
+.au-spinner {
+  width: 28px; height: 28px; border-radius: 50%; margin-bottom: 24px;
+  border: 3px solid #e3d9ea; border-top-color: var(--rose);
+  animation: au-spin 0.8s linear infinite;
+}
+@keyframes au-spin { to { transform: rotate(360deg); } }
+.au-mobile-mark { display: none; margin-bottom: 40px; }
+@media (max-width: 900px) { .au-mobile-mark { display: block; } }
+
+.au-legal { margin: 0; color: var(--dusk); font-size: 13px; line-height: 1.5; text-align: center; }
+.au-legal a { color: var(--muted); text-decoration: underline; }
