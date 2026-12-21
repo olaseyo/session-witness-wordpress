@@ -45,6 +45,8 @@ export default defineConfig({
     postcss: { plugins: [tailwindcss(), autoprefixer(), scopeTo(SCOPE)] },
   },
   build: {
+    // Native class fields, so no helper functions are left outside the IIFE.
+    target: 'es2022',
     outDir: path.resolve(__dirname, '../wordpress/session-witness/assets/app'),
     emptyOutDir: true,
     modulePreload: false,
@@ -53,8 +55,17 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       input: path.resolve(__dirname, 'src/wordpress.tsx'),
+      // React comes from WordPress (its react, react-dom and react-jsx-runtime
+      // scripts, WordPress 6.6+), so the plugin doesn't ship a second copy.
+      external: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime'],
       output: {
         format: 'iife',
+        globals: {
+          react: 'React',
+          'react-dom': 'ReactDOM',
+          'react-dom/client': 'ReactDOM',
+          'react/jsx-runtime': 'ReactJSXRuntime',
+        },
         entryFileNames: 'app.js',
         assetFileNames: 'app[extname]',
         inlineDynamicImports: true,

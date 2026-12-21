@@ -60,7 +60,7 @@ class Session_Witness_App {
 		}
 		$ver = SESSION_WITNESS_VERSION . '-' . (string) @filemtime( SESSION_WITNESS_DIR . 'assets/app/app.js' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- missing file just means no version suffix.
 		wp_enqueue_style( 'session-witness-app', SESSION_WITNESS_URL . 'assets/app/app.css', array(), $ver );
-		wp_enqueue_script( 'session-witness-app', SESSION_WITNESS_URL . 'assets/app/app.js', array(), $ver, true );
+		wp_enqueue_script( 'session-witness-app', SESSION_WITNESS_URL . 'assets/app/app.js', array( 'react', 'react-dom', 'react-jsx-runtime' ), $ver, true );
 		$config = array(
 			'apiBase'   => Session_Witness_Proxy::base(),
 			'nonce'     => wp_create_nonce( 'wp_rest' ),
