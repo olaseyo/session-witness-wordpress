@@ -124,7 +124,7 @@ export interface Case {
   title: string;
   description: string;
   severity: 'low' | 'medium' | 'high' | 'critical';
-  priority: 'low' | 'medium' | 'high';
+  priority: 'low' | 'medium' | 'high' | 'critical';
   status: 'open' | 'investigating' | 'in_progress' | 'blocked' | 'resolved' | 'ignored';
   category: 'error' | 'ux' | 'performance' | 'flow_confusion';
   assigned_to?: string;

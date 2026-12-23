@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useState, type DragEvent, type MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import { casesAPI, teamAPI, type TeamMember } from '@/services/api';
@@ -6,7 +6,7 @@ import { useStore } from '@/store';
 import type { Case } from '@/types';
 
 /** Board columns, left to right. "Ignored" cases sit in Done's "Won't fix" lane, shown on request. */
-const COLUMNS: { status: Case['status']; label: string }[] = [
+export const COLUMNS: { status: Case['status']; label: string }[] = [
   { status: 'open', label: 'To do' },
   { status: 'investigating', label: 'Investigating' },
   { status: 'in_progress', label: 'In progress' },
@@ -14,9 +14,9 @@ const COLUMNS: { status: Case['status']; label: string }[] = [
   { status: 'resolved', label: 'Done' },
 ];
 
-const SEVERITIES: Case['severity'][] = ['critical', 'high', 'medium', 'low'];
+export const SEVERITIES: Case['severity'][] = ['critical', 'high', 'medium', 'low'];
 
-const CATEGORY: Record<Case['category'], { label: string; color: string; icon: JSX.Element }> = {
+export const CATEGORY: Record<Case['category'], { label: string; color: string; icon: JSX.Element }> = {
   error: {
     label: 'Error',
     color: 'bg-red-500',
@@ -39,7 +39,7 @@ const CATEGORY: Record<Case['category'], { label: string; color: string; icon: J
   },
 };
 
-const SEVERITY_ICON: Record<Case['severity'], { color: string; label: string; path: string }> = {
+export const SEVERITY_ICON: Record<Case['severity'], { color: string; label: string; path: string }> = {
   critical: { color: 'text-red-600', label: 'Critical', path: 'M3 9l5-4 5 4M3 5l5-4 5 4' },
   high: { color: 'text-red-500', label: 'High', path: 'M3 10l5-5 5 5' },
   medium: { color: 'text-amber-500', label: 'Medium', path: 'M3 6h10M3 10h10' },
@@ -60,7 +60,7 @@ const initials = (name: string) =>
 const AVATAR_COLORS = ['bg-sky-600', 'bg-violet-600', 'bg-emerald-600', 'bg-rose-600', 'bg-amber-600', 'bg-indigo-600'];
 const avatarColor = (id: string) => AVATAR_COLORS[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_COLORS.length];
 
-function Avatar({ member, size = 24, ring = false }: { member?: TeamMember; size?: number; ring?: boolean }) {
+export function Avatar({ member, size = 24, ring = false }: { member?: TeamMember; size?: number; ring?: boolean }) {
   const style = { width: size, height: size, fontSize: size * 0.42 };
   if (!member) {
     return (
@@ -101,6 +101,27 @@ export default function CaseBoard({ cases, onChange }: Props) {
   const [showIgnored, setShowIgnored] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const [overColumn, setOverColumn] = useState<string | null>(null);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  // The menu is fixed to the window so the board's scroll area doesn't clip it.
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number; maxHeight: number }>({ top: 0, left: 0, maxHeight: 400 });
+  const canEdit = me?.role !== 'viewer';
+
+  // Close the card menu on any click outside it, or Escape.
+  useEffect(() => {
+    if (!menuFor) return;
+    const close = () => setMenuFor(null);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    document.addEventListener('click', close);
+    document.addEventListener('keydown', esc);
+    window.addEventListener('resize', close);
+    window.addEventListener('scroll', close);
+    return () => {
+      document.removeEventListener('click', close);
+      document.removeEventListener('keydown', esc);
+      window.removeEventListener('resize', close);
+      window.removeEventListener('scroll', close);
+    };
+  }, [menuFor]);
 
   useEffect(() => {
     teamAPI
@@ -139,16 +160,30 @@ export default function CaseBoard({ cases, onChange }: Props) {
 
   const columns = showIgnored ? [...COLUMNS, { status: 'ignored' as const, label: "Won't fix" }] : COLUMNS;
 
-  const move = async (id: string, status: Case['status']) => {
+  /** Changes a case straight away and saves it; puts it back if the save fails. */
+  const patch = async (id: string, fields: Parameters<typeof casesAPI.update>[1]) => {
     const before = cases.find((c) => c.id === id);
-    if (!before || before.status === status) return;
-    onChange(cases.map((c) => (c.id === id ? { ...c, status } : c)));
+    if (!before) return;
+    const local = { ...fields, assigned_to: fields.assigned_to === '' ? undefined : fields.assigned_to ?? before.assigned_to };
+    onChange(cases.map((c) => (c.id === id ? { ...c, ...local } : c)));
     try {
-      await casesAPI.updateStatus(id, status);
+      const updated = await casesAPI.update(id, fields);
+      onChange(cases.map((c) => (c.id === id ? { ...c, ...updated } : c)));
     } catch {
       onChange(cases.map((c) => (c.id === id ? before : c)));
-      toast.error('Could not move the case');
+      toast.error('Could not update the case');
     }
+  };
+
+  const move = (id: string, status: Case['status']) => {
+    const before = cases.find((c) => c.id === id);
+    if (before && before.status !== status) patch(id, { status });
+  };
+
+  const menuPick = (e: MouseEvent, id: string, fields: Parameters<typeof casesAPI.update>[1]) => {
+    e.stopPropagation();
+    setMenuFor(null);
+    patch(id, fields);
   };
 
   const onDrop = (e: DragEvent, status: Case['status']) => {
@@ -266,7 +301,7 @@ export default function CaseBoard({ cases, onChange }: Props) {
       </div>
 
       {/* Columns */}
-      <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
+      <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2" onScroll={() => menuFor && setMenuFor(null)}>
         {columns.map((col) => {
           const items = filtered.filter((c) => c.status === col.status);
           const over = overColumn === col.status;
@@ -304,7 +339,7 @@ export default function CaseBoard({ cases, onChange }: Props) {
                   return (
                     <article
                       key={c.id}
-                      draggable
+                      draggable={canEdit}
                       tabIndex={0}
                       onDragStart={(e) => {
                         e.dataTransfer.setData('text/plain', c.id);
@@ -317,11 +352,97 @@ export default function CaseBoard({ cases, onChange }: Props) {
                       }}
                       onClick={() => navigate(`/cases/${c.id}`)}
                       onKeyDown={(e) => e.key === 'Enter' && navigate(`/cases/${c.id}`)}
-                      className={`group cursor-pointer rounded bg-white p-3 shadow-[0_1px_1px_rgba(9,30,66,.25),0_0_1px_rgba(9,30,66,.31)] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                      className={`group relative cursor-pointer rounded bg-white p-3 shadow-[0_1px_1px_rgba(9,30,66,.25),0_0_1px_rgba(9,30,66,.31)] transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                         dragId === c.id ? 'opacity-40' : ''
                       }`}
                     >
-                      <p className={`text-sm leading-snug text-slate-800 [overflow-wrap:anywhere] ${done ? 'line-through decoration-slate-400' : ''}`}>
+                      {canEdit && (
+                        <button
+                          type="button"
+                          aria-label="Card actions"
+                          aria-haspopup="menu"
+                          aria-expanded={menuFor === c.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (menuFor === c.id) return setMenuFor(null);
+                            const r = e.currentTarget.getBoundingClientRect();
+                            const width = 224;
+                            const below = window.innerHeight - r.bottom - 12;
+                            const openUp = below < 260 && r.top > below;
+                            setMenuPos({
+                              left: Math.max(8, Math.min(r.right - width, window.innerWidth - width - 8)),
+                              top: openUp ? Math.max(8, r.top - Math.min(480, r.top - 8) - 4) : r.bottom + 4,
+                              maxHeight: openUp ? Math.min(480, r.top - 12) : Math.min(480, below),
+                            });
+                            setMenuFor(c.id);
+                          }}
+                          onKeyDown={(e) => e.stopPropagation()}
+                          className={`absolute right-1.5 top-1.5 rounded px-1.5 text-base leading-6 text-slate-500 hover:bg-slate-200 focus:opacity-100 ${
+                            menuFor === c.id ? 'bg-slate-200 opacity-100' : 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100'
+                          }`}
+                        >
+                          ⋯
+                        </button>
+                      )}
+                      {menuFor === c.id && (
+                        <div
+                          role="menu"
+                          onClick={(e) => e.stopPropagation()}
+                          onKeyDown={(e) => e.stopPropagation()}
+                          style={{ top: menuPos.top, left: menuPos.left, maxHeight: menuPos.maxHeight }}
+                          className="fixed z-50 w-56 cursor-default overflow-y-auto rounded-md border border-slate-200 bg-white py-1 text-sm shadow-lg"
+                        >
+                          <p className="px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Move to</p>
+                          {[...COLUMNS, { status: 'ignored' as const, label: "Won't fix" }]
+                            .filter((col) => col.status !== c.status)
+                            .map((col) => (
+                              <button key={col.status} role="menuitem" onClick={(e) => menuPick(e, c.id, { status: col.status })} className="block w-full px-3 py-1.5 text-left text-slate-700 hover:bg-slate-100">
+                                {col.label}
+                              </button>
+                            ))}
+                          <p className="mt-1 border-t border-slate-100 px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Assignee</p>
+                          {me && c.assigned_to !== me.id && (
+                            <button role="menuitem" onClick={(e) => menuPick(e, c.id, { assigned_to: me.id })} className="block w-full px-3 py-1.5 text-left font-medium text-blue-600 hover:bg-slate-100">
+                              Assign to me
+                            </button>
+                          )}
+                          {team
+                            .filter((m) => m.id !== c.assigned_to && m.id !== me?.id)
+                            .map((m) => (
+                              <button key={m.id} role="menuitem" onClick={(e) => menuPick(e, c.id, { assigned_to: m.id })} className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-slate-700 hover:bg-slate-100">
+                                <Avatar member={m} size={18} />
+                                {m.name}
+                              </button>
+                            ))}
+                          {c.assigned_to && (
+                            <button role="menuitem" onClick={(e) => menuPick(e, c.id, { assigned_to: '' })} className="block w-full px-3 py-1.5 text-left text-slate-700 hover:bg-slate-100">
+                              Unassign
+                            </button>
+                          )}
+                          <p className="mt-1 border-t border-slate-100 px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Severity</p>
+                          <div className="flex gap-1 px-2 pb-1.5">
+                            {SEVERITIES.map((sv) => (
+                              <button
+                                key={sv}
+                                role="menuitemradio"
+                                aria-checked={c.severity === sv}
+                                title={SEVERITY_ICON[sv].label}
+                                onClick={(e) => menuPick(e, c.id, { severity: sv })}
+                                className={`flex-1 rounded py-1 hover:bg-slate-100 ${c.severity === sv ? 'bg-blue-50 ring-1 ring-blue-200' : ''}`}
+                              >
+                                <svg viewBox="0 0 16 16" className={`mx-auto h-4 w-4 ${SEVERITY_ICON[sv].color}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <path d={SEVERITY_ICON[sv].path} />
+                                </svg>
+                                <span className="sr-only">{SEVERITY_ICON[sv].label}</span>
+                              </button>
+                            ))}
+                          </div>
+                          <button role="menuitem" onClick={(e) => { e.stopPropagation(); navigate(`/cases/${c.id}`); }} className="block w-full border-t border-slate-100 px-3 py-2 text-left text-slate-700 hover:bg-slate-100">
+                            Open case…
+                          </button>
+                        </div>
+                      )}
+                      <p className={`pr-6 text-sm leading-snug text-slate-800 [overflow-wrap:anywhere] ${done ? 'line-through decoration-slate-400' : ''}`}>
                         {c.title}
                       </p>
                       <div className="mt-2 flex flex-wrap gap-1">
@@ -374,7 +495,9 @@ export default function CaseBoard({ cases, onChange }: Props) {
           );
         })}
       </div>
-      <p className="mt-2 text-xs text-slate-500">Drag a card to change its status. Click it to open the case.</p>
+      <p className="mt-2 text-xs text-slate-500">
+        {canEdit ? 'Drag a card, or use its ⋯ menu, to change it. Click a card to open the case and edit every field.' : 'Click a card to open the case.'}
+      </p>
     </div>
   );
 }

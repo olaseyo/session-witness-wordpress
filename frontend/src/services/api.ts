@@ -432,6 +432,16 @@ export const casesAPI = {
     return data;
   },
 
+  /** Edits any of a case's fields; assigned_to '' unassigns. Returns the updated case. */
+  update: async (
+    caseId: string,
+    fields: Partial<Pick<Case, 'title' | 'description' | 'severity' | 'priority' | 'category' | 'status' | 'tags'>> & {
+      assigned_to?: string;
+    },
+  ): Promise<Case> => {
+    const { data } = await api.patch(`/cases/${caseId}`, fields);
+    return data;
+  },
   updateStatus: async (caseId: string, status: string): Promise<void> => {
     await api.patch(`/cases/${caseId}/status`, { status });
   },
