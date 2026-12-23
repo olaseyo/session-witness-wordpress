@@ -37,7 +37,11 @@ api.interceptors.request.use((config) => {
 // An operator disabled this account: sign out at once (on Session Witness
 // itself; inside WordPress the plugin shows the error).
 api.interceptors.response.use(undefined, (error) => {
-  if (error.response?.status === 403 && error.response?.data?.code === 'account_disabled') {
+  const disabled = error.response?.status === 403 && error.response?.data?.code === 'account_disabled';
+  // A sign-in ended elsewhere (password reset, signed out everywhere, expired).
+  const ended =
+    error.response?.status === 401 && !inWordPress() && localStorage.getItem('auth_token') && !String(error.config?.url ?? '').startsWith('/auth/');
+  if (disabled || ended) {
     localStorage.removeItem('auth_token');
     if (!inWordPress() && window.location.pathname !== '/login') window.location.href = '/login';
   }
@@ -85,6 +89,14 @@ export const authAPI = {
 
   resendVerification: async (email: string) => {
     await api.post('/auth/resend-verification', { email });
+  },
+  forgotPassword: async (email: string): Promise<void> => {
+    await api.post('/auth/forgot-password', { email });
+  },
+  resetPassword: async (token: string, password: string): Promise<{ token: string; user: User }> => {
+    const { data } = await api.post('/auth/reset-password', { token, password });
+    localStorage.setItem('auth_token', data.token);
+    return data;
   },
 
   logout: () => {
@@ -357,7 +369,151 @@ export const adminAPI = {
   setDisabled: async (userId: string, disabled: boolean): Promise<void> => {
     await api.post(`/admin/users/${userId}/${disabled ? 'disable' : 'enable'}`);
   },
+  overview: async (days = 30): Promise<AdminOverview> => (await api.get('/admin/overview', { params: { days } })).data,
+  organization: async (id: string): Promise<AdminOrgDetail> => (await api.get(`/admin/organizations/${id}`)).data,
+  updateOrganization: async (
+    id: string,
+    fields: { name?: string; admin_note?: string; limit_overrides?: LimitOverrides },
+  ): Promise<void> => {
+    await api.patch(`/admin/organizations/${id}/settings`, fields);
+  },
+  setOrgProjectsPaused: async (id: string, paused: boolean): Promise<{ changed: number }> =>
+    (await api.post(`/admin/organizations/${id}/${paused ? 'pause' : 'resume'}-projects`)).data,
+  projects: async (q = ''): Promise<AdminProject[]> => (await api.get('/admin/projects', { params: { q } })).data.projects,
+  setProjectPaused: async (id: string, paused: boolean): Promise<void> => {
+    await api.post(`/admin/projects/${id}/${paused ? 'pause' : 'resume'}`);
+  },
+  signups: async (q = ''): Promise<AdminSignup[]> => (await api.get('/admin/signups', { params: { q } })).data.signups,
+  resendSignup: async (email: string): Promise<void> => {
+    await api.post('/admin/signups/resend', { email });
+  },
+  deleteSignup: async (email: string): Promise<void> => {
+    await api.delete('/admin/signups', { params: { email } });
+  },
+  sendPasswordReset: async (userId: string): Promise<{ email: string }> =>
+    (await api.post(`/admin/users/${userId}/reset-password`)).data,
+  signOutUser: async (userId: string): Promise<void> => {
+    await api.post(`/admin/users/${userId}/sign-out`);
+  },
+  audit: async (params: { q?: string; action?: string; org_id?: string; operator?: boolean; before?: string }): Promise<{
+    entries: AdminAuditEntry[];
+    next_before: string;
+  }> =>
+    (await api.get('/admin/audit', { params: { ...params, operator: params.operator ? '1' : undefined } })).data,
+  system: async (): Promise<AdminSystem> => (await api.get('/admin/system')).data,
 };
+
+export interface LimitOverrides {
+  sessions_per_month?: number;
+  projects?: number;
+  seats?: number;
+  max_retention_days?: number;
+}
+
+export interface AdminLimitUse {
+  org_id: string;
+  org_name: string;
+  plan: string;
+  limit: 'sessions' | 'projects' | 'seats';
+  used: number;
+  allowed: number;
+  ratio: number;
+  override: boolean;
+}
+
+export interface AdminOverview {
+  days: number;
+  totals: Record<
+    | 'organizations' | 'paid_organizations' | 'users' | 'disabled_users' | 'active_users_7d' | 'projects'
+    | 'active_projects_7d' | 'paused_projects' | 'sessions_today' | 'sessions_7d' | 'sessions_30d'
+    | 'billable_sessions_this_month' | 'signups_7d' | 'pending_signups' | 'wordpress_sites',
+    number
+  >;
+  series: { day: string; signups: number; orgs: number; sessions: number }[];
+  by_plan: Record<string, number>;
+  mrr_usd: number;
+  custom_price_orgs: number;
+  near_limits: AdminLimitUse[];
+  top_organizations: { id: string; name: string; plan: string; sessions_this_month: number }[];
+}
+
+export interface AdminProject {
+  id: string;
+  name: string;
+  domain: string;
+  org_id: string;
+  org_name: string;
+  org_plan: string;
+  created_at: string;
+  paused_at?: string;
+  retention_days: number;
+  sessions_30d: number;
+  sessions_this_month: number;
+  last_session?: string;
+  site_connections: number;
+}
+
+export interface AdminAuditEntry {
+  id: number;
+  org_id: string;
+  org_name: string;
+  actor_email: string;
+  action: string;
+  target_type?: string;
+  target_id?: string;
+  details?: Record<string, unknown>;
+  ip?: string;
+  created_at: string;
+}
+
+export interface AdminOrgDetail {
+  id: string;
+  name: string;
+  created_at: string;
+  admin_note: string;
+  plan: PlanInfo;
+  effective_plan: PlanInfo;
+  limit_overrides: LimitOverrides;
+  plans: PlanInfo[];
+  usage: { sessions_this_month: number; projects: number; seats: number };
+  limits: AdminLimitUse[];
+  members: AdminUser[];
+  projects: AdminProject[];
+  months: { month: string; sessions: number; billable: number }[];
+  activity: AdminAuditEntry[];
+}
+
+export interface AdminSignup {
+  email: string;
+  name: string;
+  organization: string;
+  created_at: string;
+  last_sent_at: string;
+  sends: number;
+  expires_at: string;
+  expired: boolean;
+}
+
+export interface AdminSystem {
+  version: string;
+  started_at: string;
+  uptime_seconds: number;
+  goroutines: number;
+  memory_mb: number;
+  mail: boolean;
+  operators: number;
+  redis: string;
+  database: { size_bytes: number };
+  ingest: {
+    last_session?: string;
+    last_event?: string;
+    sessions_last_hour: number;
+    events_last_hour: number;
+    errors_last_hour: number;
+  };
+  tables: { name: string; size_bytes: number; rows: number }[];
+  recordings: { store: string; size_bytes: number; disk_total_bytes?: number; disk_free_bytes?: number };
+}
 
 export const planAPI = {
   get: async (): Promise<{ plan: PlanInfo; plans: PlanInfo[]; usage: { sessions_this_month: number; projects: number; seats: number }; enforced: boolean }> =>
@@ -422,6 +578,10 @@ export const casesAPI = {
     return data;
   },
 
+  evidence: async (caseId: string): Promise<CaseEvidence> => {
+    const { data } = await api.get(`/cases/${caseId}/evidence`);
+    return data;
+  },
   getComments: async (caseId: string): Promise<{ id: string; content: string; user_id: string; created_at: string }[]> => {
     const { data } = await api.get(`/cases/${caseId}/comments`);
     return data;
@@ -834,3 +994,35 @@ export function apiErrorMessage(err: unknown, fallback: string): string {
 }
 
 export default api;
+
+export interface EvidenceCount { name: string; count: number }
+export interface CaseEvidence {
+  sessions_linked: number;
+  sessions_analyzed: number;
+  summary: {
+    users: number; avg_frustration: number; avg_duration: number; page_views: number; events: number;
+    errors: number; with_replay: number; first_seen: string | null; last_seen: string | null;
+  };
+  browsers: EvidenceCount[]; os: EvidenceCount[]; devices: EvidenceCount[]; screens: EvidenceCount[];
+  locations: EvidenceCount[]; pages: EvidenceCount[]; entry_pages: EvidenceCount[]; exit_pages: EvidenceCount[];
+  errors: {
+    message: string; type: string; occurrences: number; sessions: number; occurrences_with_stack: number;
+    stack?: string; source?: string; pages: string[]; last_seen: string; session_id: string;
+  }[];
+  failed_requests: EvidenceRequest[];
+  slow_requests: EvidenceRequest[];
+  frustration: {
+    type: string; severity: string; selector?: string; page: string; context?: string;
+    occurrences: number; sessions: number; session_id: string;
+  }[];
+  vitals: { metric: string; p75: number; good: number; needs_improvement: number; poor: number }[];
+  sessions: {
+    id: string; user: string; start_time: string; duration: number; page_views: number; events: number; errors: number;
+    frustration_score: number; browser: string; os: string; device: string; screen: string; location: string;
+    entry_page: string; exit_page: string; has_replay: boolean;
+  }[];
+}
+export interface EvidenceRequest {
+  method: string; url: string; status?: string; error?: string; occurrences: number; sessions: number;
+  avg_ms?: number; max_ms?: number; session_id: string;
+}

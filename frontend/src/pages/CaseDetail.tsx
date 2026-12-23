@@ -4,6 +4,7 @@ import { casesAPI, teamAPI, apiErrorMessage, type TeamMember } from '@/services/
 import type { Case } from '@/types';
 import { toast } from 'react-hot-toast';
 import IssueLinks from '@/components/IssueLinks';
+import CaseEvidence from '@/components/CaseEvidence';
 import { Avatar, CATEGORY, COLUMNS, SEVERITIES, SEVERITY_ICON, caseKey } from '@/components/CaseBoard';
 import { useStore } from '@/store';
 
@@ -257,23 +258,8 @@ export default function CaseDetail() {
             </div>
           )}
 
-          {/* Linked sessions */}
-          {caseData.linked_sessions?.length > 0 && (
-            <div className="bg-white rounded-lg shadow p-4 sm:p-6">
-              <h2 className="font-semibold text-gray-900 mb-3">Linked Sessions ({caseData.linked_sessions.length})</h2>
-              <div className="space-y-1">
-                {caseData.linked_sessions.map((sid) => (
-                  <Link
-                    key={sid}
-                    to={`/sessions/${sid}`}
-                    className="block px-3 py-2 bg-gray-50 hover:bg-blue-50 rounded text-sm font-mono text-blue-600 hover:text-blue-700"
-                  >
-                    {sid}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
+          {/* Evidence across the linked sessions */}
+          <CaseEvidence caseId={caseData.id} />
 
           {/* Comments */}
           <div className="bg-white rounded-lg shadow p-4 sm:p-6">

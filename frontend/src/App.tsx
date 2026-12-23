@@ -7,6 +7,7 @@ import Login from './pages/Login';
 import Landing from './pages/Landing';
 import VerifyEmail from './pages/VerifyEmail';
 import AcceptInvite from './pages/AcceptInvite';
+import ResetPassword, { ForgotPassword } from './pages/ResetPassword';
 import Dashboard from './pages/Dashboard';
 import Sessions from './pages/Sessions';
 import SessionReplay from './pages/SessionReplay';
@@ -85,6 +86,8 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/accept-invite" element={<AcceptInvite />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route
           path="/*"
           element={

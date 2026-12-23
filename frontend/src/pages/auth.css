@@ -120,3 +120,8 @@
 
 .au-legal { margin: 0; color: var(--dusk); font-size: 13px; line-height: 1.5; text-align: center; }
 .au-legal a { color: var(--muted); text-decoration: underline; }
+
+/* "Forgot password?" sits on the password label's line, at the right. */
+.au-field { position: relative; }
+.au-forgot { position: absolute; right: 0; top: 0; font-size: 13px; font-weight: 500; color: var(--dusk, #6d5a86); text-decoration: none; }
+.au-forgot:hover { text-decoration: underline; }

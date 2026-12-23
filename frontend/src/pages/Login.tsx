@@ -163,6 +163,11 @@ export default function Login() {
           />
         </Field>
         <Field id="password" label="Password" hint={signup ? 'at least 8 characters' : undefined}>
+          {!signup && (
+            <Link to={`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ''}`} className="au-forgot">
+              Forgot password?
+            </Link>
+          )}
           <input
             type="password"
             id="password"
