@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useStore } from '@/store';
 import {
   casesAPI,
@@ -12,6 +12,7 @@ import {
 } from '@/services/api';
 import type { Case, CaseSuggestion } from '@/types';
 import { toast } from 'react-hot-toast';
+import CaseBoard from '@/components/CaseBoard';
 
 const EMPTY_FORM = {
   title: '',
@@ -26,7 +27,6 @@ export default function Cases() {
   const [cases, setCases] = useState<Case[]>([]);
   const [suggestions, setSuggestions] = useState<CaseSuggestion[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeFilter, setActiveFilter] = useState<string>('all');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -127,8 +127,6 @@ export default function Cases() {
       setCreating(false);
     }
   };
-
-  const filteredCases = activeFilter === 'all' ? cases : cases.filter((c) => c.status === activeFilter);
 
   if (loading) {
     return <div className="flex items-center justify-center h-64">Loading cases...</div>;
@@ -255,83 +253,8 @@ export default function Cases() {
           </div>
         ))}
 
-      {/* Cases List */}
-      {tab === 'cases' && (
-        <div className="bg-white rounded-lg shadow">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <div className="flex items-center gap-4">
-              {[
-                { key: 'all', label: `All (${cases.length})` },
-                {
-                  key: 'open',
-                  label: `Open (${cases.filter((c) => c.status === 'open').length})`,
-                },
-                {
-                  key: 'in_progress',
-                  label: `In Progress (${cases.filter((c) => c.status === 'in_progress').length})`,
-                },
-                {
-                  key: 'resolved',
-                  label: `Resolved (${cases.filter((c) => c.status === 'resolved').length})`,
-                },
-              ].map(({ key, label }) => (
-                <button
-                  key={key}
-                  onClick={() => setActiveFilter(key)}
-                  className={`text-sm transition-colors ${
-                    activeFilter === key ? 'font-semibold text-blue-600' : 'text-gray-500 hover:text-gray-700'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="divide-y divide-gray-200">
-            {filteredCases.length === 0 ? (
-              <div className="px-6 py-12 text-center text-gray-500">No cases found</div>
-            ) : (
-              filteredCases.map((caseItem) => (
-                <Link
-                  key={caseItem.id}
-                  to={`/cases/${caseItem.id}`}
-                  className="block px-4 sm:px-6 py-4 hover:bg-gray-50 transition-colors"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-medium text-gray-900 mb-1.5 [overflow-wrap:anywhere]">{caseItem.title}</h3>
-                      <div className="flex flex-wrap items-center gap-2 mb-2">
-                        <span
-                          className={`px-2 py-0.5 text-xs rounded whitespace-nowrap ${getStatusColor(caseItem.status)}`}
-                        >
-                          {caseItem.status}
-                        </span>
-                        <span
-                          className={`px-2 py-0.5 text-xs rounded whitespace-nowrap ${getSeverityColor(caseItem.severity)}`}
-                        >
-                          {caseItem.severity}
-                        </span>
-                      </div>
-                      <p className="text-sm text-gray-600 [overflow-wrap:anywhere]">{caseItem.description}</p>
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-gray-500">
-                        <span>{caseItem.impacted_users} users</span>
-                        <span>{caseItem.impacted_sessions} sessions</span>
-                        <span className="px-2 py-1 bg-gray-100 text-gray-700 rounded">{caseItem.category}</span>
-                        {caseItem.auto_generated && (
-                          <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded">Auto-generated</span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex-none text-xs sm:text-sm text-gray-500">
-                      {new Date(caseItem.created_at).toLocaleDateString()}
-                    </div>
-                  </div>
-                </Link>
-              ))
-            )}
-          </div>
-        </div>
-      )}
+      {/* Cases board */}
+      {tab === 'cases' && <CaseBoard cases={cases} onChange={setCases} />}
 
       {/* Create Case Modal */}
       {showCreateModal && (
@@ -453,20 +376,5 @@ function getSeverityColor(severity: string): string {
       return 'bg-yellow-100 text-yellow-700';
     default:
       return 'bg-blue-100 text-blue-700';
-  }
-}
-
-function getStatusColor(status: string): string {
-  switch (status) {
-    case 'resolved':
-      return 'bg-green-100 text-green-700';
-    case 'in_progress':
-      return 'bg-blue-100 text-blue-700';
-    case 'investigating':
-      return 'bg-purple-100 text-purple-700';
-    case 'blocked':
-      return 'bg-red-100 text-red-700';
-    default:
-      return 'bg-gray-100 text-gray-700';
   }
 }
